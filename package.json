@@ -1,0 +1,12 @@
+{
+  "name": "footprint-lca-studio",
+  "version": "0.1.0",
+  "description": "Browser-based life cycle assessment (LCA) prototype: industry and country templates, editable supply chain and process diagrams, hotspots, comparison and improvement levers.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "npx --yes serve . -l 3000"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

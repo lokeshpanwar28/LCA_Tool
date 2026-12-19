@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Footprint LCA Studio</title>
+<meta name="claude:search" content="A life cycle assessment (LCA) tool for companies. Log in, pick an industry and country, get an editable supply chain and process diagram, calculate product carbon footprint hotspots, compare saved versions and countries, and see ranked improvement suggestions. Similar to a carbon footprint calculator or sustainability software.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eef1f5;--sf:#fff;--tx:#14202b;--mu:#5d6b78;--bd:#cfd7e0;--ac:#2457d6;--ac2:#e3ebfb;--hot:#d9480f;--ok:#17803d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171e;--sf:#18222c;--tx:#e7edf3;--mu:#97a5b3;--bd:#2c3a47;--ac:#6f95ff;--ac2:#1e2b4a;--hot:#ff8a4c;--ok:#4cc27a}}
+:root[data-theme="dark"]{--bg:#10171e;--sf:#18222c;--tx:#e7edf3;--mu:#97a5b3;--bd:#2c3a47;--ac:#6f95ff;--ac2:#1e2b4a;--hot:#ff8a4c;--ok:#4cc27a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Public Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--ac)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.d{color:var(--hot)}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--sf)}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
+h1,h2,h3{margin:0 0 8px;line-height:1.2}h1{font-size:28px}h2{font-size:20px}h3{font-size:15px}
+.mu{color:var(--mu);font-size:13px}.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.auth{min-height:100vh;display:grid;place-items:center;padding:16px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:18px}
+.auth .card{width:min(400px,100%)}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--bd);background:var(--sf);padding:10px 16px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border-radius:6px 6px 0 0;border-bottom:2px solid transparent}
+.tabs button.on{border-bottom-color:var(--ac);color:var(--ac);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ed{display:grid;grid-template-columns:1fr 270px;gap:12px}
+@media(max-width:820px){.ed{grid-template-columns:1fr}}
+.cvw{overflow:auto;border:1px solid var(--bd);border-radius:10px;background:var(--sf);min-height:300px}
+svg text{fill:var(--tx);font-family:inherit}.nl{font-size:12.5px;font-weight:600}.ns{font-size:11px;fill:var(--mu)}.lh{font-size:12px;fill:var(--mu);font-weight:600}
+.nd{cursor:grab;touch-action:none}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kp b{font-size:24px;display:block}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bar i{display:block;height:12px;border-radius:3px;background:var(--ac)}.bar i.h{background:var(--hot)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd)}
+.bd{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--ac2);color:var(--ac);font-size:12px;font-weight:600}
+.w{color:var(--hot);font-size:13px}.neg{color:var(--ok);font-weight:600}
+</style></head><body><div id="app"></div>
+<script>
+const C={IN:['India',710],US:['United States',370],CN:['China',580],DE:['Germany',350],GB:['United Kingdom',210],FR:['France',55],BR:['Brazil',100],JP:['Japan',480],AU:['Australia',600],ZA:['South Africa',850],CA:['Canada',120],ID:['Indonesia',680],VN:['Vietnam',470],TR:['Turkey',430],MX:['Mexico',410],AE:['UAE',400],XX:['Other (global average)',450]};
+const P=a=>a.map(r=>({id:r[0],l:r[1],t:r[2],c:r[3],r:r[4],e:r[5],f:r[6],q:'template'}));
+const E=s=>s.split(' ').map(x=>x.split('>'));
+const T={
+steel:{n:'Iron and steel (BF-BOF)',fu:'1 t crude steel',
+sc:P([['ore','Iron ore mining','supplier',0,0,15,45],['coal','Coking coal','supplier',0,1,5,140],['scr','Scrap supply','supplier',0,2,10,20],['in','Inbound logistics','transport',1,1,0,45],['ops','Steel plant','ops',2,1,0,0],['out','Outbound logistics','transport',3,1,0,30],['use','Customer use and recycling','eol',4,1,0,20]]),se:E('ore>in coal>in scr>in in>ops ops>out out>use'),
+p:P([['sin','Sinter and pellet','process',0,0,60,180],['cok','Coke oven','process',0,1,40,240],['bf','Blast furnace','process',1,0.5,80,1050],['bof','Basic oxygen furnace','process',2,0.5,50,120],['cas','Casting and rolling','process',3,0.5,120,90]]),pe:E('sin>bf cok>bf bf>bof bof>cas')},
+cement:{n:'Cement',fu:'1 t cement',
+sc:P([['lim','Limestone quarry','supplier',0,0,5,15],['fue','Coal and petcoke fuels','supplier',0,1,0,60],['add','Gypsum and additives','supplier',0,2,3,10],['in','Inbound logistics','transport',1,1,0,25],['ops','Cement plant','ops',2,1,0,0],['out','Outbound logistics','transport',3,1,0,35],['use','Construction and demolition','eol',4,1,0,15]]),se:E('lim>in fue>in add>in in>ops ops>out out>use'),
+p:P([['raw','Raw mill','process',0,0,30,5],['kil','Kiln and calciner','process',1,0,25,850],['clk','Clinker cooler','process',2,0,10,0],['mil','Cement mill','process',3,0,40,5],['pak','Packing and dispatch','process',4,0,5,3]]),pe:E('raw>kil kil>clk clk>mil mil>pak')},
+textiles:{n:'Textiles (woven fabric)',fu:'1 t fabric',
+sc:P([['cot','Cotton farming','supplier',0,0,0,3000],['dye','Dyes and chemicals','supplier',0,1,0,350],['in','Inbound logistics','transport',1,0.5,0,60],['ops','Textile mill','ops',2,0.5,0,0],['out','Distribution','transport',3,0.5,0,120],['use','Use (washing) and disposal','eol',4,0.5,0,900]]),se:E('cot>in dye>in in>ops ops>out out>use'),
+p:P([['spi','Spinning','process',0,0,2000,0],['wea','Weaving','process',1,0,800,0],['dyf','Dyeing and finishing','process',2,0,1500,1100]]),pe:E('spi>wea wea>dyf')},
+food:{n:'Food processing',fu:'1 t packaged food',
+sc:P([['agr','Farm inputs and agriculture','supplier',0,0,0,900],['pkg','Packaging materials','supplier',0,1,0,250],['in','Inbound logistics','transport',1,0.5,0,50],['ops','Food plant','ops',2,0.5,0,0],['cc','Cold chain distribution','transport',3,0.5,0,160],['use','Retail and household waste','eol',4,0.5,0,200]]),se:E('agr>in pkg>in in>ops ops>cc cc>use'),
+p:P([['rec','Receiving and cleaning','process',0,0,20,5],['coo','Cooking and processing','process',1,0,180,120],['chl','Cooling and freezing','process',2,0,120,20],['pak','Packing','process',3,0,60,10]]),pe:E('rec>coo coo>chl chl>pak')},
+construction:{n:'Construction (buildings)',fu:'1 m² built floor area',
+sc:P([['cem','Cement and concrete','supplier',0,0,0,150],['stl','Reinforcing steel','supplier',0,1,0,130],['oth','Bricks, glass, insulation, timber','supplier',0,2,0,60],['in','Material transport','transport',1,1,0,15],['ops','Construction site','ops',2,1,0,0],['out','Site logistics and waste haul','transport',3,1,0,8],['use','Demolition and recycling','eol',4,1,0,25]]),se:E('cem>in stl>in oth>in in>ops ops>out out>use'),
+p:P([['exc','Excavation and foundations','process',0,0,5,28],['str','Structure (frame, slabs)','process',1,0,8,22],['env','Envelope and finishing','process',2,0,10,10],['mep','Electrical and plumbing installation','process',3,0,6,5],['pwr','Site power and plant','process',1,1,12,18]]),pe:E('exc>str str>env env>mep pwr>str')},
+it:{n:'IT services and data centres',fu:'1 MWh of IT load',
+sc:P([['srv','Server and storage manufacturing','supplier',0,0,0,120],['net','Network equipment','supplier',0,1,0,30],['trv','Staff commuting and business travel','supplier',0,2,0,40],['in','Equipment shipping','transport',1,0.5,0,5],['ops','Data centre or IT operation','ops',2,0.5,0,0],['out','Network delivery to customers','transport',3,0.5,0,10],['use','E-waste and recycling','eol',4,0.5,0,10]]),se:E('srv>in net>in trv>in in>ops ops>out out>use'),
+p:P([['it','IT equipment (servers, storage)','process',0,0,1000,0],['coo','Cooling','process',1,0,400,0],['pdu','Power distribution and UPS losses','process',2,0,100,0],['gen','Backup generators and refrigerants','process',3,0,0,6]]),pe:E('pdu>it it>coo coo>gen')},
+power_coal:{n:'Power plant: coal',fu:'1 MWh net electricity',
+sc:P([['mine','Coal mining and methane','supplier',0,0,0,90],['lim','Limestone for desulphurisation','supplier',0,1,0,3],['in','Coal rail and shipping','transport',1,0.5,0,25],['ops','Coal power station','ops',2,0.5,0,0],['out','Grid transmission losses','transport',3,0.5,0,35],['use','Ash disposal and decommissioning','eol',4,0.5,0,5]]),se:E('mine>in lim>in in>ops ops>out out>use'),
+p:P([['hnd','Coal handling and milling','process',0,0,6,1],['blr','Boiler and steam turbine (combustion)','process',1,0,0,830],['fgd','Flue gas treatment','process',2,0,12,6],['aux','Plant auxiliaries','process',1,1,45,0]]),pe:E('hnd>blr blr>fgd aux>blr')},
+power_gas:{n:'Power plant: natural gas (CCGT)',fu:'1 MWh net electricity',
+sc:P([['gas','Gas extraction, processing and pipeline','supplier',0,0,0,70],['cns','Plant construction (amortised)','supplier',0,1,0,5],['in','Gas transport and compression','transport',1,0.5,0,10],['ops','Gas power station','ops',2,0.5,0,0],['out','Grid transmission losses','transport',3,0.5,0,15],['use','Decommissioning','eol',4,0.5,0,1]]),se:E('gas>in cns>in in>ops ops>out out>use'),
+p:P([['cmp','Gas compression','process',0,0,5,6],['gt','Gas turbine and heat recovery boiler','process',1,0,0,350],['aux','Cooling and auxiliaries','process',2,0,10,0]]),pe:E('cmp>gt gt>aux')},
+solar:{n:'Renewable: solar PV farm',fu:'1 MWh electricity generated',
+sc:P([['pol','Polysilicon, wafers and cells','supplier',0,0,0,14],['mod','Module assembly (glass, frame)','supplier',0,1,0,8],['bos','Mounting steel, cables and inverters','supplier',0,2,0,6],['in','Shipping to site','transport',1,1,0,3],['ops','Solar farm','ops',2,1,0,0],['out','Grid connection losses','transport',3,1,0,1],['use','Decommissioning and panel recycling','eol',4,1,0,2]]),se:E('pol>in mod>in bos>in in>ops ops>out out>use'),
+p:P([['con','Site preparation and installation','process',0,0,0,2],['oam','Operation and maintenance','process',1,0,2,1],['inv','Inverters and substation','process',2,0,1,1]]),pe:E('con>oam oam>inv')},
+wind:{n:'Renewable: wind farm',fu:'1 MWh electricity generated',
+sc:P([['twr','Steel tower','supplier',0,0,0,4],['bld','Composite blades','supplier',0,1,0,3],['nac','Nacelle and generator (copper, rare earths)','supplier',0,2,0,2.5],['fnd','Concrete foundations','supplier',0,3,0,1.5],['in','Transport of large components','transport',1,1.5,0,1],['ops','Wind farm','ops',2,1.5,0,0],['out','Grid connection','transport',3,1.5,0,0.3],['use','Decommissioning and recycling','eol',4,1.5,0,0.5]]),se:E('twr>in bld>in nac>in fnd>in in>ops ops>out out>use'),
+p:P([['ins','Installation (cranes, vessels)','process',0,0,0,1.2],['oam','Operation and maintenance','process',1,0,1,0.6],['sub','Substation and cabling','process',2,0,0.5,0.3]]),pe:E('ins>oam oam>sub')},
+chemicals:{n:'Chemicals',fu:'1 t chemical product',
+sc:P([['fed','Fossil feedstock','supplier',0,0,0,600],['cat','Catalysts and additives','supplier',0,1,0,80],['in','Inbound logistics','transport',1,0.5,0,30],['ops','Chemical plant','ops',2,0.5,0,0],['out','Outbound logistics','transport',3,0.5,0,40],['use','Use and disposal','eol',4,0.5,0,150]]),se:E('fed>in cat>in in>ops ops>out out>use'),
+p:P([['rea','Reactors','process',0,0,150,450],['sep','Distillation and separation','process',1,0,120,350],['ut','Steam and utilities','process',1,1,60,300],['sto','Storage and packing','process',2,0,20,10]]),pe:E('rea>sep ut>rea sep>sto')},
+automotive:{n:'Automotive manufacturing',fu:'1 vehicle',
+sc:P([['met','Steel and aluminium','supplier',0,0,0,2500],['pla','Plastics, rubber and glass','supplier',0,1,0,900],['bat','Battery and electronics','supplier',0,2,0,1500],['in','Inbound logistics','transport',1,1,0,150],['ops','Vehicle plant','ops',2,1,0,0],['out','Distribution to dealers','transport',3,1,0,200],['use','End of life and recycling','eol',4,1,0,400]]),se:E('met>in pla>in bat>in in>ops ops>out out>use'),
+p:P([['sta','Stamping and body shop','process',0,0,450,120],['pai','Paint shop','process',1,0,500,350],['asm','Final assembly','process',2,0,400,50],['tst','Testing and logistics yard','process',3,0,100,30]]),pe:E('sta>pai pai>asm asm>tst')},
+electronics:{n:'Electronics and devices',fu:'1 device (laptop class)',
+sc:P([['chp','Chips and semiconductors','supplier',0,0,0,120],['dsp','Display and battery','supplier',0,1,0,70],['cas','Casing metals and plastics','supplier',0,2,0,25],['in','Air freight of parts','transport',1,1,0,20],['ops','Assembly plant','ops',2,1,0,0],['out','Distribution','transport',3,1,0,10],['use','Use and e-waste','eol',4,1,0,60]]),se:E('chp>in dsp>in cas>in in>ops ops>out out>use'),
+p:P([['pcb','Circuit board assembly','process',0,0,60,5],['fin','Final assembly','process',1,0,25,2],['tst','Testing and packing','process',2,0,15,3]]),pe:E('pcb>fin fin>tst')},
+agriculture:{n:'Agriculture (crops)',fu:'1 t crop harvested',
+sc:P([['fer','Fertiliser production','supplier',0,0,0,250],['sed','Seeds and pesticides','supplier',0,1,0,40],['in','Input delivery','transport',1,0.5,0,10],['ops','Farm','ops',2,0.5,0,0],['out','Storage and transport to buyer','transport',3,0.5,0,30],['use','Processing losses and waste','eol',4,0.5,0,20]]),se:E('fer>in sed>in in>ops ops>out out>use'),
+p:P([['sow','Soil preparation and sowing','process',0,0,0,40],['frt','Fertilising and spraying (soil N₂O)','process',1,0,0,110],['irr','Irrigation','process',2,0,60,0],['hrv','Harvest','process',3,0,0,45],['dry','Drying and storage','process',4,0,30,20]]),pe:E('sow>frt frt>irr irr>hrv hrv>dry')},
+logistics:{n:'Transport and logistics',fu:'1,000 tonne-km freight',
+sc:P([['fue','Fuel and energy supply','supplier',0,0,0,15],['veh','Vehicle and equipment manufacturing','supplier',0,1,0,20],['in','Fleet servicing','transport',1,0.5,0,4],['ops','Logistics company','ops',2,0.5,0,0],['out','Customer delivery','transport',3,0.5,0,0],['use','Vehicle end of life','eol',4,0.5,0,5]]),se:E('fue>in veh>in in>ops ops>out out>use'),
+p:P([['hau','Line-haul trucks (fuel burn)','process',0,0,0,62],['whs','Warehousing','process',1,0,40,3],['lm','Last-mile delivery','process',2,0,0,15],['ter','Terminal handling','process',3,0,15,4]]),pe:E('hau>whs whs>lm lm>ter')},
+oilgas:{n:'Oil and gas (refining)',fu:'1 t refined products',
+sc:P([['ext','Crude extraction, venting and flaring','supplier',0,0,0,120],['add','Chemicals and hydrogen','supplier',0,1,0,25],['in','Crude shipping and pipeline','transport',1,0.5,0,25],['ops','Refinery','ops',2,0.5,0,0],['out','Fuel distribution','transport',3,0.5,0,15],['use','Use phase (combustion by customers)','eol',4,0.5,0,3100]]),se:E('ext>in add>in in>ops ops>out out>use'),
+p:P([['cdu','Crude distillation','process',0,0,20,90],['fcc','Cracking and reforming','process',1,0,30,120],['hyd','Hydrotreating','process',2,0,25,60],['utl','Utilities and flaring','process',1,1,15,60]]),pe:E('cdu>fcc fcc>hyd utl>fcc')},
+packaging:{n:'Paper and packaging',fu:'1 t corrugated board',
+sc:P([['fib','Wood fibre and recycled paper','supplier',0,0,0,150],['chm','Starch and chemicals','supplier',0,1,0,80],['in','Inbound logistics','transport',1,0.5,0,30],['ops','Paper mill and converter','ops',2,0.5,0,0],['out','Distribution','transport',3,0.5,0,40],['use','Disposal and recycling','eol',4,0.5,0,60]]),se:E('fib>in chm>in in>ops ops>out out>use'),
+p:P([['pul','Pulping','process',0,0,300,120],['dry','Paper machine and drying','process',1,0,400,380],['cnv','Corrugating and converting','process',2,0,150,60]]),pe:E('pul>dry dry>cnv')},
+generic:{n:'General manufacturing',fu:'1 t product',
+sc:P([['raw','Raw materials','supplier',0,0,0,300],['cmp','Purchased components','supplier',0,1,0,200],['in','Inbound logistics','transport',1,0.5,0,40],['ops','Factory','ops',2,0.5,0,0],['out','Distribution','transport',3,0.5,0,60],['use','Use and end of life','eol',4,0.5,0,80]]),se:E('raw>in cmp>in in>ops ops>out out>use'),
+p:P([['fab','Fabrication','process',0,0,300,50],['asm','Assembly','process',1,0,150,10],['fin','Finishing','process',2,0,100,30],['pak','Packing','process',3,0,40,5]]),pe:E('fab>asm asm>fin fin>pak')}};
+const IG=[['Energy and power',['power_coal','power_gas','solar','wind','oilgas']],['Construction and materials',['construction','cement','steel']],['Technology',['it','electronics']],['Manufacturing',['automotive','chemicals','packaging','generic']],['Consumer goods and food',['textiles','food']],['Agriculture and transport',['agriculture','logistics']]];
+const LN=['Raw materials and suppliers','Inbound','Operations','Distribution','Use and end of life'];
+const COL={supplier:'#2457d6',process:'#17803d',transport:'#b7791f',eol:'#7a5af8',ops:'#5d6b78'};
+const EK={sc:'se',p:'pe'},W=138,H=48;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cl=o=>JSON.parse(JSON.stringify(o));
+let S={page:'login',u:'',ind:'',cty:'',g:null,ren:0,view:'sc',sel:null,conn:null,vers:[],reg:false,err:''};
+function save(){try{localStorage.setItem('fp:'+S.u,JSON.stringify({ind:S.ind,cty:S.cty,g:S.g,ren:S.ren,vers:S.vers}))}catch(e){}}
+function loadU(){try{const d=JSON.parse(localStorage.getItem('fp:'+S.u)||'null');if(d&&d.g){Object.assign(S,d);return true}}catch(e){}return false}
+function calc(s){const ge=C[s.cty][1]*(1-s.ren);let tot=0,m=0,per={};for(const k of['sc','p'])for(const n of s.g[k]){const v=n.e*ge/1000+n.f;per[n.id]=v;tot+=v;if(n.q==='measured')m+=v}return{tot,per,m,ge}}
+const f0=x=>Math.round(x).toLocaleString('en-US');
+/* ---------- pages ---------- */
+function R(){const a=$('#app');
+if(S.page==='login'){a.innerHTML=`<div class="auth"><div class="card"><h1>Footprint LCA Studio</h1><p class="mu">Model a product’s life cycle, find its hotspots and plan reductions.</p>
+<label for="em">Email</label><input id="em" type="email" autocomplete="username"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+${S.err?`<p class="w">${S.err}</p>`:''}<div class="row" style="margin-top:14px"><button class="p" onclick="login()">${S.reg?'Create account':'Log in'}</button><button onclick="S.reg=!S.reg;S.err='';R()">${S.reg?'I have an account':'Register a company'}</button></div>
+<p class="mu" style="margin-top:14px">Demo build: any email and a password of 6+ characters works. Data is saved in this browser only.</p></div></div>`;return}
+if(S.page==='setup'){a.innerHTML=hdr()+`<div class="wrap" style="max-width:560px"><div class="card"><h2>Tell us about your company</h2><p class="mu">We use these two answers to load a typical supply chain and the right regional data.</p>
+<label for="ind">Industry type</label><select id="ind" onchange="S.ind=this.value;R()"><option value="">Select industry</option>${IG.map(([g,l])=>`<optgroup label="${g}">${l.map(k=>`<option value="${k}"${S.ind===k?' selected':''}>${T[k].n}</option>`).join('')}</optgroup>`).join('')}</select>
+<label for="cty">Country of operations</label><select id="cty" onchange="S.cty=this.value;R()"><option value="">Select country</option>${Object.entries(C).map(([k,v])=>`<option value="${k}"${S.cty===k?' selected':''}>${v[0]}</option>`).join('')}</select>
+${S.cty?`<p style="margin-top:12px"><span class="bd">${S.cty==='XX'?'Data coverage: global average':'Data coverage: national grid factor'}</span> <span class="mu">${C[S.cty][1]} g CO₂e per kWh</span></p>`:''}
+<button class="p" style="margin-top:14px" ${S.ind&&S.cty?'':'disabled'} onclick="start()">Show my company model</button></div></div>`;return}
+const b=calc(S);
+a.innerHTML=hdr()+`<div class="wrap"><h2>${T[S.ind].n} in ${C[S.cty][0]}</h2><div class="mu">Functional unit: ${T[S.ind].fu} · grid ${f0(b.ge)} g CO₂e/kWh${S.ren?` (${Math.round(S.ren*100)}% renewable)`:''}</div>
+<div class="tabs">${[['sc','Supply chain'],['p','Process'],['res','Results'],['cmp','Compare'],['imp','Improve']].map(([k,l])=>`<button class="${S.view===k?'on':''}" onclick="S.view='${k}';S.conn=null;R()">${l}</button>`).join('')}</div><div id="body"></div></div>`;
+({sc:ed,p:ed,res:results,cmp:compare,imp:improve})[S.view]();}
+function hdr(){return `<div class="top"><b>Footprint LCA Studio</b><span class="row">${S.u?`<span class="mu">${esc(S.u)}</span>`:''}${S.page==='editor'?`<button onclick="S.page='setup';R()">Change industry or country</button>`:''}${S.u?`<button onclick="S.page='login';S.u='';R()">Log out</button>`:''}</span></div>`}
+function login(){const e=$('#em').value.trim(),p=$('#pw').value;if(!/^\S+@\S+\.\S+$/.test(e)||p.length<6){S.err='Enter a valid email and a password with 6 or more characters.';R();return}
+S.u=e.toLowerCase();S.err='';S.page=loadU()?'editor':'setup';R()}
+function start(){S.g=cl(T[S.ind]);S.g={sc:S.g.sc,se:S.g.se,p:S.g.p,pe:S.g.pe};S.ren=0;S.view='sc';S.sel=null;S.page='editor';save();R()}
+/* ---------- diagram editor ---------- */
+function ed(){$('#body').innerHTML=`<div class="row" style="margin-bottom:8px"><button onclick="addN()">Add step</button><button onclick="S.conn=S.sel;R()" ${S.sel?'':'disabled'}>${S.conn?'Click the target step…':'Connect from selected'}</button><button onclick="relayout()">Auto-layout</button><button class="d" onclick="resetT()">Reset to template</button></div>
+<div class="ed"><div class="cvw"><svg id="cv"></svg></div><div class="card" id="pn"></div></div><p class="mu">Drag steps to move them. Double-click an arrow to remove it. Changes save automatically.</p>`;
+const s=$('#cv');s.onpointerdown=down;s.onpointermove=move;s.onpointerup=up;drawG();panel()}
+function pos(n,k){return{x:n.x??24+n.c*172,y:n.y??(k==='sc'?64:36)+n.r*78}}
+function drawG(){const k=S.view,G=S.g[k],{per}=calc(S),I={};G.forEach(n=>I[n.id]=pos(n,k));
+let mx=k==='sc'?24+5*172:560,my=280;G.forEach(n=>{mx=Math.max(mx,I[n.id].x+W+30);my=Math.max(my,I[n.id].y+H+30)});
+const mxv=Math.max(...G.map(n=>per[n.id]),1);let s=`<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8795a3"/></marker></defs>`;
+if(k==='sc')LN.forEach((t,i)=>s+=`<rect x="${14+i*172}" y="8" width="160" height="${my-16}" rx="8" fill="var(--ac2)" opacity=".45"/><text x="${22+i*172}" y="28" class="lh">${t}</text>`);
+else s+=`<text x="14" y="22" class="lh">Inside the facility: material and energy flows</text>`;
+S.g[EK[k]].forEach((e,i)=>{const a=I[e[0]],b=I[e[1]];if(!a||!b)return;const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2,d=Math.max(40,Math.abs(x2-x1)/2),p=`M${x1} ${y1}C${x1+d} ${y1},${x2-d} ${y2},${x2} ${y2}`;
+s+=`<path d="${p}" fill="none" stroke="#8795a3" stroke-width="1.6" marker-end="url(#ar)"/><path d="${p}" fill="none" stroke="transparent" stroke-width="14" ondblclick="delE(${i})"/>`});
+G.forEach(n=>{const p=I[n.id],sel=S.sel===n.id,sh=per[n.id]/mxv;
+s+=`<g class="nd" data-id="${n.id}" transform="translate(${p.x},${p.y})"><rect width="${W}" height="${H}" rx="8" fill="var(--sf)" stroke="${sel?'var(--ac)':COL[n.t]||'#888'}" stroke-width="${sel?3:1.5}"/><rect y="${H-5}" width="${W*sh}" height="5" rx="2" fill="var(--hot)" opacity=".85"/><text x="10" y="19" class="nl">${esc(n.l.length>20?n.l.slice(0,19)+'…':n.l)}</text><text x="10" y="35" class="ns">${n.t==='ops'?'open Process tab':f0(per[n.id])+' kg CO₂e · '+n.q}</text></g>`});
+const c=$('#cv');c.setAttribute('viewBox',`0 0 ${mx} ${my}`);c.style.width=mx+'px';c.style.height=my+'px';c.innerHTML=s}
+let dr=null;
+function pt(e){const sv=$('#cv'),p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())}
+function down(e){const g=e.target.closest('.nd');if(!g)return;const id=g.dataset.id,G=S.g[S.view],n=G.find(x=>x.id===id);
+if(S.conn&&S.conn!==id){const X=S.g[EK[S.view]];if(!X.some(x=>x[0]===S.conn&&x[1]===id))X.push([S.conn,id]);S.conn=null;S.sel=id;save();R();return}
+S.sel=id;const p=pt(e),q=pos(n,S.view);dr={n,dx:p.x-q.x,dy:p.y-q.y};$('#cv').setPointerCapture(e.pointerId);drawG();panel()}
+function move(e){if(!dr)return;const p=pt(e);dr.n.x=Math.max(0,p.x-dr.dx);dr.n.y=Math.max(0,p.y-dr.dy);drawG()}
+function up(){if(dr){dr=null;save()}}
+function cur(){return S.g[S.view].find(n=>n.id===S.sel)}
+function panel(){const n=cur(),el=$('#pn');if(!n){el.innerHTML='<h3>Step details</h3><p class="mu">Select a step to edit its energy use, direct emissions and data type. Each step’s footprint is electricity × grid factor plus direct emissions.</p>';return}
+const v=calc(S).per[n.id];
+el.innerHTML=`<h3>Step details</h3><label>Name</label><input value="${esc(n.l)}" onchange="setF('l',this.value)"><label>Type</label><select onchange="setF('t',this.value)">${['supplier','process','transport','eol','ops'].map(t=>`<option${n.t===t?' selected':''}>${t}</option>`).join('')}</select>
+<label>Electricity (kWh per ${T[S.ind].fu})</label><input type="number" min="0" value="${n.e}" onchange="setF('e',this.value)"><label>Direct emissions (kg CO₂e per ${T[S.ind].fu})</label><input type="number" min="0" value="${n.f}" onchange="setF('f',this.value)">
+<label>Data type</label><select onchange="setF('q',this.value)">${['template','estimate','measured'].map(t=>`<option${n.q===t?' selected':''}>${t}</option>`).join('')}</select>
+<p><b>${f0(v)} kg CO₂e</b> <span class="mu">per functional unit</span></p><div class="row">${n.t==='ops'?`<button class="p" onclick="S.view='p';S.sel=null;R()">Open process diagram</button>`:''}<button class="d" onclick="delN()">Delete step</button></div>`}
+function setF(k,v){const n=cur();n[k]=(k==='e'||k==='f')?Math.max(0,parseFloat(v)||0):v;if(k==='q'||k==='t'||k==='l'||k==='e'||k==='f'){}save();R()}
+function addN(){const G=S.g[S.view],id='n'+(Date.now()%1e7),r=Math.max(0,...G.map(n=>n.r))+1;G.push({id,l:'New step',t:'process',c:S.view==='sc'?1:0,r,e:0,f:0,q:'estimate'});S.sel=id;save();R()}
+function delN(){const n=cur();S.g[S.view]=S.g[S.view].filter(x=>x.id!==n.id);S.g[EK[S.view]]=S.g[EK[S.view]].filter(x=>x[0]!==n.id&&x[1]!==n.id);S.sel=null;save();R()}
+function delE(i){S.g[EK[S.view]].splice(i,1);save();R()}
+function relayout(){S.g[S.view].forEach(n=>{delete n.x;delete n.y});save();R()}
+function resetT(){const t=cl(T[S.ind]);S.g={sc:t.sc,se:t.se,p:t.p,pe:t.pe};S.sel=null;save();R()}
+/* ---------- results ---------- */
+function results(){const b=calc(S),all=[...S.g.sc,...S.g.p].filter(n=>b.per[n.id]>0).sort((x,y)=>b.per[y.id]-b.per[x.id]),mx=b.per[all[0]?.id]||1;
+const bt={};[...S.g.sc,...S.g.p].forEach(n=>{const k={supplier:'Suppliers and materials',process:'Own processes',transport:'Transport',eol:'Use and end of life',ops:'Other'}[n.t];bt[k]=(bt[k]||0)+b.per[n.id]});
+const lone=[...S.g.sc,...S.g.p].filter(n=>n.t!=='ops'&&![...S.g.se,...S.g.pe].some(e=>e[0]===n.id||e[1]===n.id));
+$('#body').innerHTML=`<div class="kp"><div class="card"><span class="mu">Carbon footprint</span><b>${f0(b.tot)} kg</b><span class="mu">CO₂e per ${T[S.ind].fu}</span></div><div class="card"><span class="mu">Biggest hotspot</span><b style="font-size:18px">${esc(all[0]?.l||'-')}</b><span class="mu">${all[0]?Math.round(100*b.per[all[0].id]/b.tot):0}% of total</span></div><div class="card"><span class="mu">Share from measured data</span><b>${Math.round(100*b.m/b.tot)}%</b><span class="mu">replace estimates to raise it</span></div></div>
+<div class="card"><h3>Hotspots by step</h3>${all.slice(0,10).map((n,i)=>`<div class="bar"><span>${esc(n.l)}</span><span><i class="${i<2?'h':''}" style="width:${100*b.per[n.id]/mx}%"></i></span><span>${f0(b.per[n.id])} kg</span></div>`).join('')}</div>
+<div class="card" style="margin-top:12px"><h3>By category</h3>${Object.entries(bt).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div class="bar"><span>${k}</span><span><i style="width:${100*v/b.tot}%"></i></span><span>${Math.round(100*v/b.tot)}%</span></div>`).join('')}</div>
+${lone.length?`<p class="w">Not connected to the diagram: ${lone.map(n=>esc(n.l)).join(', ')}.</p>`:''}
+<p class="mu">Screening estimate built from illustrative template factors and a national grid factor. Replace template values with your measured data before using results in claims or reports.</p>`}
+/* ---------- compare ---------- */
+function compare(){const b=calc(S),base=S.vers[0];
+const cs=Object.keys(C).map(k=>[k,calc({g:S.g,ren:S.ren,cty:k}).tot]).sort((x,y)=>x[1]-y[1]);
+$('#body').innerHTML=`<div class="card"><h3>Your versions</h3><div class="row"><input id="vn" placeholder="Version name, e.g. 2026 baseline" style="max-width:300px"><button class="p" onclick="saveV()">Save current model as version</button></div>
+${S.vers.length?`<table style="margin-top:10px"><tr><th>Version</th><th>Country</th><th>kg CO₂e</th><th>Change vs first</th></tr>${S.vers.map(v=>`<tr><td>${esc(v.name)}</td><td>${C[v.cty][0]}</td><td>${f0(v.tot)}</td><td class="${v.tot<base.tot?'neg':''}">${v===base?'baseline':((v.tot-base.tot)/base.tot*100).toFixed(1)+'%'}</td></tr>`).join('')}<tr><td><b>Current (unsaved)</b></td><td>${C[S.cty][0]}</td><td>${f0(b.tot)}</td><td>${base?((b.tot-base.tot)/base.tot*100).toFixed(1)+'%':''}</td></tr></table>`:'<p class="mu">No versions yet. Save one now, then edit the model or apply improvements to track progress.</p>'}</div>
+<div class="card" style="margin-top:12px"><h3>Same model in other countries</h3><p class="mu">Only the electricity grid changes. Shows how location affects your footprint.</p>${cs.map(([k,v],i)=>`<div class="bar"><span>${C[k][0]}${k===S.cty?' (yours)':''}</span><span><i class="${k===S.cty?'h':''}" style="width:${100*v/cs[cs.length-1][1]}%"></i></span><span>${f0(v)} kg</span></div>`).join('')}</div>`}
+function saveV(){S.vers.push({name:$('#vn').value.trim()||'Version '+(S.vers.length+1),tot:calc(S).tot,cty:S.cty});save();R()}
+/* ---------- improve ---------- */
+const LV=[['Switch 80% of electricity to renewables','Energy',s=>{s.ren=Math.max(s.ren,.8)}],
+['Cut electricity use by 15%','Energy',s=>[...s.g.sc,...s.g.p].forEach(n=>n.e*=.85)],
+['Process efficiency or fuel switching (-10% direct emissions in own processes)','Processes',s=>s.g.p.concat(s.g.sc).filter(n=>n.t==='process').forEach(n=>n.f*=.9)],
+['Optimise logistics, rail or sea instead of road (-35%)','Transport',s=>s.g.sc.concat(s.g.p).filter(n=>n.t==='transport').forEach(n=>n.f*=.65)],
+['Source from lower-carbon suppliers (-15%)','Suppliers',s=>s.g.sc.concat(s.g.p).filter(n=>n.t==='supplier').forEach(n=>n.f*=.85)],
+['Design for recycling and take-back (-20% end of life)','End of life',s=>s.g.sc.concat(s.g.p).filter(n=>n.t==='eol').forEach(n=>n.f*=.8)],
+['Improve material yield by 3%','Materials',s=>[...s.g.sc,...s.g.p].forEach(n=>{n.f*=.97;n.e*=.97})]];
+function improve(){const base=calc(S).tot,rows=LV.map((l,i)=>{const c={cty:S.cty,ren:S.ren,g:cl(S.g)};l[2](c);return{i,n:l[0],a:l[1],d:base-calc(c).tot}}).sort((x,y)=>y.d-x.d);
+const all={cty:S.cty,ren:S.ren,g:cl(S.g)};LV.forEach(l=>l[2](all));const at=calc(all).tot;
+$('#body').innerHTML=`<div class="card"><h3>Ranked improvement options</h3><p class="mu">Each saving is recalculated with the model, not guessed. They are estimates under the assumptions shown.</p><table><tr><th>Action</th><th>Area</th><th>Saves (kg CO₂e)</th><th>%</th><th></th></tr>${rows.map(r=>`<tr><td>${r.n}</td><td>${r.a}</td><td>${r.d>0.5?f0(r.d):'-'}</td><td>${r.d>0.5?(100*r.d/base).toFixed(1)+'%':'n/a'}</td><td>${r.d>0.5?`<button onclick="applyL(${r.i})">Apply</button>`:''}</td></tr>`).join('')}</table>
+<p><b>All actions together:</b> ${f0(base)} → ${f0(at)} kg CO₂e (${(100*(base-at)/base).toFixed(0)}% lower). Save a version first to track the change on the Compare tab.</p></div>`}
+function applyL(i){LV[i][2](S);save();R()}
+R();
+</script></body></html>
